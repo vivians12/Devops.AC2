@@ -1,0 +1,55 @@
+ASSINATURAS OUTLOOK - DEPLOY VIA GPO (AD + OFFICE 2021)
+
+1) Estrutura recomendada no servidor (NETLOGON ou SYSVOL)
+\\SEU-SERVIDOR\NETLOGON\signatures\
+  ├─ templates\
+  │   ├─ padrao.htm
+  │   ├─ campanha-autismo.htm
+  │   ├─ campanha-doacao-sangue.htm
+  │   ├─ campanha-outubro-rosa.htm
+  │   └─ campanha-novembro-azul.htm
+  └─ scripts\
+      └─ Set-Signature.ps1
+
+2) Permissões
+- Usuários do domínio: Leitura e execução em \\SEU-SERVIDOR\NETLOGON\signatures\
+- Administradores de TI: Controle total para manutenção.
+
+3) GPO de Logon
+- Abra Group Policy Management.
+- Crie GPO: "Outlook - Assinatura Corporativa".
+- Edit User Configuration > Policies > Windows Settings > Scripts (Logon).
+- Adicione o script:
+  powershell.exe -ExecutionPolicy Bypass -File "\\SEU-SERVIDOR\NETLOGON\signatures\scripts\Set-Signature.ps1"
+- Linke a GPO na OU dos usuários alvo.
+
+4) Teste piloto (antes de 70 máquinas)
+- Crie OU "Piloto-Assinatura" com 2-5 usuários.
+- Aplique a GPO apenas nessa OU.
+- Faça logoff/logon e abra Outlook.
+- Verifique:
+  a) Arquivo %APPDATA%\Microsoft\Signatures\Bonini.htm criado
+  b) Assinatura padrão em novos e respostas
+  c) Troca automática por mês funcionando
+
+5) Mapeamento de campanhas por mês (script atual)
+- Abril (4): campanha-autismo.htm
+- Junho (6): campanha-doacao-sangue.htm
+- Outubro (10): campanha-outubro-rosa.htm
+- Novembro (11): campanha-novembro-azul.htm
+- Demais meses: padrao.htm
+
+6) Como adicionar novas campanhas
+- Crie novo template HTML com banner da campanha e salve em templates\.
+- Edite Set-Signature.ps1 na função Get-TemplateByMonth.
+- Adicione o mês e o nome do novo arquivo.
+- Salve no compartilhamento e teste na OU piloto.
+
+7) Geração de imagens a partir de PPTX (400 dpi)
+- Utilize scripts\Extract-SignatureAssets.ps1 em estação com LibreOffice + poppler (pdftoppm).
+- Exemplo:
+  .\Extract-SignatureAssets.ps1 -PptxPath .\Assinaturas.pptx -OutputDir .\render -Dpi 400
+
+Observação importante
+- Os templates usam variáveis {{NOME}}, {{CARGO}}, {{TELEFONE}} e são preenchidos em tempo de logon.
+- Não gerar um HTML por colaborador.
